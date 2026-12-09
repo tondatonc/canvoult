@@ -11,7 +11,7 @@ Live: canvault.vercel.app | Repo: github.com/tondatonc/canvoult
 |---|---|
 | GitHub token | stored in Claude project memory (not committed) |
 | Supabase URL | https://nvqckeaulnmkmbllubck.supabase.co |
-| Supabase service role key | eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im52cWNrZWF1bG5ta21ibGx1YmNrIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3ODE3MTkwOCwiZXhwIjoyMDkzNzQ3OTA4fQ.plNf3CTAg6zBHEMtDIESRxZ27SfEbfqs79gDC3IOgzM |
+| Supabase service role key | stored in Vercel env vars only (SUPABASE_SERVICE_ROLE_KEY), never committed |
 
 **Note:** Claude's bash sandbox cannot reach `supabase.co` directly (not in egress allowlist). Supabase access must go through the app's existing Vercel API endpoints, or via the Supabase SQL editor in the dashboard. GitHub API (`api.github.com`) works fine from bash.
 
@@ -2109,3 +2109,15 @@ The switches combine freely. Admin choices persist in localStorage (`cv_color_so
 **Security note:** this file's "Credentials & Access" section contains the Supabase service role key in plain text. If the repo is, or ever was, public, rotate that key in the Supabase dashboard and move it to Vercel env vars only.
 
 **Files touched:** `public/personal/index.html`, `src/version.js`, `CLAUDE.md`.
+
+## 2026-12-09 — v1.9.2: public random-can API
+
+**What:** `GET /api/random-can` (`api/random-can.mjs`) returns one random can as JSON: `{ id, name, image, tags, countries, link }`. CORS is open (`*`), responses are `no-store`, only cans with a photo are picked. `link` is the `?can=ID` deep link into CanVault.
+
+**Why:** lets other websites show a random can with a small HTML block (fetch + `<img>`), without exposing any Supabase key.
+
+**Security:** read-only, uses `VITE_SUPABASE_ANON_KEY` (not the service role key). Needs the `cans` table to allow public `select` (already true, the app reads it with the anon key).
+
+**Security cleanup:** the plaintext Supabase service role key was removed from the "Credentials & Access" section of this file. It is still in git history, so rotate it in the Supabase dashboard and update `SUPABASE_SERVICE_ROLE_KEY` in Vercel.
+
+**Files touched:** `api/random-can.mjs`, `src/version.js`, `CLAUDE.md`.
