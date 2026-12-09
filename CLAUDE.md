@@ -2097,3 +2097,15 @@ The switches combine freely. Admin choices persist in localStorage (`cv_color_so
 **Limits:** it still uses full-size photos (no thumbnail pipeline yet), so photos can be slow on the device. It's read-only: no adding, editing or tagging. Vite builds it as a second entry point; `vercel.json` rewrites `/low` to `/low.html`.
 
 **Files touched:** `low.html`, `src/low.js`, `vite.config.js`, `vercel.json`, `src/version.js`, `CLAUDE.md`.
+
+## 2026-12-09 — v1.9.1: /personal static test page
+
+**What:** `canvault.vercel.app/personal/` is a plain static HTML page (`public/personal/index.html`, no CSS, no React) that embeds NASA/STScI's Roman Milky Way Core deep-zoom viewer via an iframe to `versa.stsci.edu`. It is a test page for hosting standalone HTML on the CanVault domain.
+
+**How it's served:** Vite copies `public/` to the build root, and Vercel serves real files before applying the catch-all `/(.*)` → `/index.html` rewrite in `vercel.json`. Use the trailing slash (`/personal/`). The first attempt failed only because the file had not been committed to the repo.
+
+**Notes:** `sw.js` is network-first, so the page is not cached stale. If the iframe ever shows blank, check whether STScI changed its framing headers or whether a CSP `frame-src` is needed.
+
+**Security note:** this file's "Credentials & Access" section contains the Supabase service role key in plain text. If the repo is, or ever was, public, rotate that key in the Supabase dashboard and move it to Vercel env vars only.
+
+**Files touched:** `public/personal/index.html`, `src/version.js`, `CLAUDE.md`.
