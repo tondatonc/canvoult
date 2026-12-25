@@ -2139,3 +2139,11 @@ The switches combine freely. Admin choices persist in localStorage (`cv_color_so
 **What:** the section now sits above the main Collection grid (below the filters and sort bar), with a divider under it.
 
 **Files touched:** `src/App.jsx`, `src/version.js`, `CLAUDE.md`.
+
+## 2026-12-25 — v1.10.2: fix shared `?can=ID` links
+
+**What:** shared links now open the can's detail modal.
+
+**Root cause:** the filter-to-URL sync effect ran on mount and replaced the address with `/`, removing `?can=` before Supabase returned. The id is now read into state on the first render (`deepLinkId`); the `skipUrlSync` workaround is gone.
+
+**Files touched:** `src/App.jsx`, `src/version.js`, `CLAUDE.md`.

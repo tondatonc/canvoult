@@ -3111,9 +3111,12 @@ function CollectionPage({ T, L, isAdmin, canAdvanced = false }) {
   const [customColors, setCustomColors] = useState(() => loadCustomColors());
   const [activeCountry, setActiveCountry] = useState(searchParams.get("country") || null);
 
-  // Sync filters to URL (skip ?can= deep links)
+  // Read ?can= on the first render: the URL sync below rewrites the address
+  // (dropping ?can=) long before the cans have loaded.
+  const [deepLinkId] = useState(() => searchParams.get("can"));
+
+  // Sync filters to URL
   useEffect(() => {
-    if (skipUrlSync.current) return;
     const p = new URLSearchParams();
     if (search) p.set("q", search);
     if (activeTags.length > 0) p.set("tag", activeTags.join(","));
@@ -3124,8 +3127,6 @@ function CollectionPage({ T, L, isAdmin, canAdvanced = false }) {
     navigate(qs ? `/?${qs}` : "/", { replace: true });
   }, [search, activeTags, sort, viewMode, activeCountry]);
 
-  const skipUrlSync = useRef(false);
-
   useEffect(() => {
     if (!db.isConfigured()) { setCans(SAMPLE_CANS); setLoading(false); return; }
     db.getCans().then(rows => {
@@ -3133,16 +3134,9 @@ function CollectionPage({ T, L, isAdmin, canAdvanced = false }) {
       setCans(loaded);
       setLoading(false);
       // Deep link: ?can=ID opens that can's detail modal
-      const params = new URLSearchParams(window.location.search);
-      const canId = params.get("can");
-      if (canId) {
-        const target = loaded.find(c => c.id === canId);
+      if (deepLinkId) {
+        const target = loaded.find(c => c.id === deepLinkId);
         if (target) setModal({ can: target });
-        params.delete("can");
-        const qs = params.toString();
-        skipUrlSync.current = true;
-        window.history.replaceState({}, "", qs ? `/?${qs}` : "/");
-        setTimeout(() => { skipUrlSync.current = false; }, 50);
       }
       // Load pinned separately — non-fatal if table doesn't exist yet
       db.getPinned().then(pinnedRows => {
