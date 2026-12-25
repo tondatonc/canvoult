@@ -2133,3 +2133,9 @@ The switches combine freely. Admin choices persist in localStorage (`cv_color_so
 **Files touched:** `src/App.jsx`, `src/version.js`, `CLAUDE.md`.
 
 **Workflow (from 2026-12-25):** Tonda asked that CanVault changes always be pushed to `main` (which auto-deploys).
+
+## 2026-12-25 — v1.10.1: "Not emptied yet" moved to the top
+
+**What:** the section now sits above the main Collection grid (below the filters and sort bar), with a divider under it.
+
+**Files touched:** `src/App.jsx`, `src/version.js`, `CLAUDE.md`.

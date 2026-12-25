@@ -3374,16 +3374,9 @@ function CollectionPage({ T, L, isAdmin, canAdvanced = false }) {
       {/* Grid / Tile — Ctrl/Cmd + scroll to zoom. Each grid mode is a fixed column count
           (4 / 3 / 2 per row) so the zoom levels are always visually distinct. */}
       <div onWheel={makeGridZoomWheelHandler(viewMode, setViewMode)}>
-      {allFiltered.length > 0 ? renderCans(allFiltered) : shelfFiltered.length === 0 && (
-        <div style={{ textAlign: "center", padding: "50px 0" }}>
-          <div style={{ fontSize: 48, marginBottom: 10 }}>🫙</div>
-          <p style={{ fontFamily: "'Playfair Display',serif", color: T.textMuted, fontSize: 18, fontStyle: "italic" }}>{L.noCansFound}</p>
-        </div>
-      )}
-
       {/* ── Not emptied yet (tagged SHELF_TAG) ── */}
       {(isAdmin || shelfFiltered.length > 0) && (
-        <section style={{ marginTop: 32 }}>
+        <section style={{ marginBottom: 24, paddingBottom: 24, borderBottom: `2px solid ${T.border}` }}>
           <div style={{ maxWidth: 1100, margin: "0 auto 12px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, borderBottom: `2px solid ${T.border}`, paddingBottom: 8 }}>
             <h2 style={{ fontFamily: "'Oswald',sans-serif", fontSize: 14, letterSpacing: "0.15em", color: "#C8102E" }}>{L.shelfTitle} ({shelfFiltered.length})</h2>
             {isAdmin && (
@@ -3393,6 +3386,14 @@ function CollectionPage({ T, L, isAdmin, canAdvanced = false }) {
           {renderCans(shelfFiltered)}
         </section>
       )}
+
+      {allFiltered.length > 0 ? renderCans(allFiltered) : shelfFiltered.length === 0 && (
+        <div style={{ textAlign: "center", padding: "50px 0" }}>
+          <div style={{ fontSize: 48, marginBottom: 10 }}>🫙</div>
+          <p style={{ fontFamily: "'Playfair Display',serif", color: T.textMuted, fontSize: 18, fontStyle: "italic" }}>{L.noCansFound}</p>
+        </div>
+      )}
+
       </div>
 
       {/* Modals */}
