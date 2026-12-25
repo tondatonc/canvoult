@@ -2121,3 +2121,15 @@ The switches combine freely. Admin choices persist in localStorage (`cv_color_so
 **Security cleanup:** the plaintext Supabase service role key was removed from the "Credentials & Access" section of this file. It is still in git history, so rotate it in the Supabase dashboard and update `SUPABASE_SERVICE_ROLE_KEY` in Vercel.
 
 **Files touched:** `api/random-can.mjs`, `src/version.js`, `CLAUDE.md`.
+
+## 2026-12-25 — v1.10.0: "Not emptied yet" section
+
+**What:** cans tagged `full` (`SHELF_TAG` in `src/App.jsx`) are shown in their own section below the Collection grid instead of in the grid itself. They are owned but not empty yet and have no hi-q photo.
+
+**How it works:** same `cans` table, tags and lists; no migration. Search, tag/country filters, sort, view mode and pinning apply to both sections. Detail-modal arrows stay within one section. Admins get an add button in the section that pre-fills the tag. Removing the tag moves a can into the main grid.
+
+**Unchanged:** the "cans in vault" count now excludes tagged cans, but Stats, export, `/low` and `/api/random-can` still include them.
+
+**Files touched:** `src/App.jsx`, `src/version.js`, `CLAUDE.md`.
+
+**Workflow (from 2026-12-25):** Tonda asked that CanVault changes always be pushed to `main` (which auto-deploys).

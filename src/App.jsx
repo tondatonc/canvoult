@@ -286,6 +286,10 @@ function saveCustomColors(colors) {
   localStorage.setItem("cv_tag_colors", JSON.stringify(colors));
 }
 
+// Cans carrying this tag are owned but not emptied yet (no hi-q photo): they're
+// shown in their own section under the Collection instead of in the main grid.
+const SHELF_TAG = "full";
+
 // Tag roles: "brand" | "size" | null — stored in localStorage
 function loadTagRoles() {
   try { return JSON.parse(localStorage.getItem("cv_tag_roles") || "{}"); } catch { return {}; }
@@ -3174,7 +3178,7 @@ function CollectionPage({ T, L, isAdmin, canAdvanced = false }) {
 
   // Pinned cans always first. Memoized on the actual filter/sort inputs instead of
   // re-filtering + re-sorting the whole collection on every render.
-  const { pinnedCans, allFiltered } = useMemo(() => {
+  const { allFiltered, shelfFiltered } = useMemo(() => {
     const baseFiltered = cans.filter(can => {
       const s = search.toLowerCase();
       const matchSearch = (!s || can.name.toLowerCase().includes(s) || can.tags.some(t => t.includes(s)));
@@ -3184,8 +3188,14 @@ function CollectionPage({ T, L, isAdmin, canAdvanced = false }) {
     });
     const filtered = sortCans(baseFiltered.filter(c => !pinned.includes(c.id)), sort, tagRoles, colorPrefs.opts);
     const pinnedCans = baseFiltered.filter(c => pinned.includes(c.id));
-    return { pinnedCans, allFiltered: [...pinnedCans, ...filtered] };
+    const ordered = [...pinnedCans, ...filtered];
+    return {
+      allFiltered: ordered.filter(c => !c.tags.includes(SHELF_TAG)),
+      shelfFiltered: ordered.filter(c => c.tags.includes(SHELF_TAG)),
+    };
   }, [cans, search, activeTags, activeCountry, pinned, sort, tagRoles, colorPrefs.opts]);
+
+  const mainTotal = useMemo(() => cans.filter(c => !c.tags.includes(SHELF_TAG)).length, [cans]);
 
   const colorUi = canAdvanced && sort === "color" ? {
     methodId: colorPrefs.methodId, setMethodId: colorPrefs.setMethodId,
@@ -3260,6 +3270,21 @@ function CollectionPage({ T, L, isAdmin, canAdvanced = false }) {
     return () => document.removeEventListener("keydown", handler);
   }, [modal, allFiltered, isAdmin]);
 
+  const renderCans = list => (
+    viewMode === "tile" ? (
+        <div style={{ maxWidth: 1100, margin: "0 auto", display: "flex", flexDirection: "column", gap: 8 }}>
+          {list.map((can, i) => <TileCard key={can.id} can={can} i={i} tut={list === allFiltered && i === 0} T={T} customColors={customColors} onClick={() => setModal({ can })} pinned={pinned.includes(can.id)} onPin={isAdmin ? () => togglePin(can.id) : null} />)}
+        </div>
+      ) : (
+        <div style={viewMode === "collage" ? { display: "flex", flexWrap: "wrap", gap: 0 } : { display: "grid", gridTemplateColumns: gridColumnsFor(viewMode, isMobile), gap: viewMode === "grid4" ? 2 : viewMode === "grid3" ? 3 : 4 }}>
+          {list.map((can, i) => viewMode === "collage"
+            ? <CollageCard key={can.id} item={can} i={i} T={T} customColors={customColors} onClick={() => setModal({ can })} pinned={pinned.includes(can.id)} onPin={isAdmin ? () => togglePin(can.id) : null} rowH={isMobile ? 100 : 160} />
+            : <GridCard key={can.id} can={can} i={i} tut={list === allFiltered && i === 0} T={T} customColors={customColors} hideLabel={viewMode === "grid4"} onClick={() => setModal({ can })} pinned={pinned.includes(can.id)} onPin={isAdmin ? () => togglePin(can.id) : null} />)}
+          {viewMode === "collage" && <div style={{ flexGrow: 9999 }} />}
+        </div>
+      )
+  );
+
   return (
     <div>
       {!db.isConfigured() && (
@@ -3307,7 +3332,7 @@ function CollectionPage({ T, L, isAdmin, canAdvanced = false }) {
           </>
         )}
         <span style={{ marginLeft: "auto", fontFamily: "'Oswald',sans-serif", fontSize: 10, color: T.textMuted, letterSpacing: "0.15em" }}>
-          {allFiltered.length === cans.length ? L.cansInVault(cans.length) : L.showingOf(allFiltered.length, cans.length)}
+          {allFiltered.length === mainTotal ? L.cansInVault(mainTotal) : L.showingOf(allFiltered.length, mainTotal)}
         </span>
         {(activeTags.length > 0 || activeCountry) && (
           <button onClick={() => { setActiveTags([]); setActiveCountry(null); }} style={{ background: "none", border: "none", color: T.textFaint, fontFamily: "'Oswald',sans-serif", fontSize: 10, cursor: "pointer", textDecoration: "underline" }}>{L.clearFilters}</button>
@@ -3349,27 +3374,30 @@ function CollectionPage({ T, L, isAdmin, canAdvanced = false }) {
       {/* Grid / Tile — Ctrl/Cmd + scroll to zoom. Each grid mode is a fixed column count
           (4 / 3 / 2 per row) so the zoom levels are always visually distinct. */}
       <div onWheel={makeGridZoomWheelHandler(viewMode, setViewMode)}>
-      {allFiltered.length === 0 ? (
+      {allFiltered.length > 0 ? renderCans(allFiltered) : shelfFiltered.length === 0 && (
         <div style={{ textAlign: "center", padding: "50px 0" }}>
           <div style={{ fontSize: 48, marginBottom: 10 }}>🫙</div>
           <p style={{ fontFamily: "'Playfair Display',serif", color: T.textMuted, fontSize: 18, fontStyle: "italic" }}>{L.noCansFound}</p>
         </div>
-      ) : viewMode === "tile" ? (
-        <div style={{ maxWidth: 1100, margin: "0 auto", display: "flex", flexDirection: "column", gap: 8 }}>
-          {allFiltered.map((can, i) => <TileCard key={can.id} can={can} i={i} tut={i === 0} T={T} customColors={customColors} onClick={() => setModal({ can })} pinned={pinned.includes(can.id)} onPin={isAdmin ? () => togglePin(can.id) : null} />)}
-        </div>
-      ) : (
-        <div style={viewMode === "collage" ? { display: "flex", flexWrap: "wrap", gap: 0 } : { display: "grid", gridTemplateColumns: gridColumnsFor(viewMode, isMobile), gap: viewMode === "grid4" ? 2 : viewMode === "grid3" ? 3 : 4 }}>
-          {allFiltered.map((can, i) => viewMode === "collage"
-            ? <CollageCard key={can.id} item={can} i={i} T={T} customColors={customColors} onClick={() => setModal({ can })} pinned={pinned.includes(can.id)} onPin={isAdmin ? () => togglePin(can.id) : null} rowH={isMobile ? 100 : 160} />
-            : <GridCard key={can.id} can={can} i={i} tut={i === 0} T={T} customColors={customColors} hideLabel={viewMode === "grid4"} onClick={() => setModal({ can })} pinned={pinned.includes(can.id)} onPin={isAdmin ? () => togglePin(can.id) : null} />)}
-          {viewMode === "collage" && <div style={{ flexGrow: 9999 }} />}
-        </div>
+      )}
+
+      {/* ── Not emptied yet (tagged SHELF_TAG) ── */}
+      {(isAdmin || shelfFiltered.length > 0) && (
+        <section style={{ marginTop: 32 }}>
+          <div style={{ maxWidth: 1100, margin: "0 auto 12px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, borderBottom: `2px solid ${T.border}`, paddingBottom: 8 }}>
+            <h2 style={{ fontFamily: "'Oswald',sans-serif", fontSize: 14, letterSpacing: "0.15em", color: "#C8102E" }}>{L.shelfTitle} ({shelfFiltered.length})</h2>
+            {isAdmin && (
+              <button onClick={() => setModal("addShelf")} style={{ background: "#C8102E", border: "none", borderRadius: "999px", padding: "7px 16px", color: "#fff", fontFamily: "'Oswald',sans-serif", fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", cursor: "pointer" }}>{L.addCan}</button>
+            )}
+          </div>
+          {renderCans(shelfFiltered)}
+        </section>
       )}
       </div>
 
       {/* Modals */}
       {modal === "add" && <AddEditModal T={T} onSave={can => saveCan(can)} onClose={() => setModal(null)} allTags={allTagsRaw} existingCans={cans} />}
+      {modal === "addShelf" && <AddEditModal T={T} initial={{ tags: [SHELF_TAG] }} onSave={can => saveCan(can)} onClose={() => setModal(null)} allTags={allTagsRaw} existingCans={cans} />}
       {modal === "bulk" && <BulkUploadModal T={T} folder="collection" allTags={allTagsRaw} existingCans={cans} onDelete={removeCan} onSave={async (can) => { await saveCan(can, { closeModal: false, refetch: false }); }} onClose={() => setModal(null)} />}
       {modal === "bulktag" && <BulkTagModal T={T} cans={cans} onSave={async (updatedCans) => { for (const c of updatedCans) { await db.upsertCan(c).catch(console.error); } const rows = await db.getCans().catch(() => null); if (rows) setCans(rows.map(db.rowToCan)); setModal(null); }} onClose={() => setModal(null)} />}
       {modal === "colors" && <TagColorModal T={T} allTags={allTagsRaw} customColors={customColors} tagRoles={tagRoles} onSave={(colors, roles) => { setCustomColors(colors); setTagRoles(roles); }} onClose={() => setModal(null)} />}
@@ -3385,12 +3413,14 @@ function CollectionPage({ T, L, isAdmin, canAdvanced = false }) {
             setCans(p => p.map(c => c.id === updated.id ? updated : c));
           }}
           onPrev={() => {
-            const idx = allFiltered.findIndex(c => c.id === modal.can.id);
-            if (idx > 0) setModal({ can: allFiltered[idx - 1] });
+            const list = shelfFiltered.some(c => c.id === modal.can.id) ? shelfFiltered : allFiltered;
+            const idx = list.findIndex(c => c.id === modal.can.id);
+            if (idx > 0) setModal({ can: list[idx - 1] });
           }}
           onNext={() => {
-            const idx = allFiltered.findIndex(c => c.id === modal.can.id);
-            if (idx >= 0 && idx < allFiltered.length - 1) setModal({ can: allFiltered[idx + 1] });
+            const list = shelfFiltered.some(c => c.id === modal.can.id) ? shelfFiltered : allFiltered;
+            const idx = list.findIndex(c => c.id === modal.can.id);
+            if (idx >= 0 && idx < list.length - 1) setModal({ can: list[idx + 1] });
           }}
           onClose={() => setModal(null)} />
       )}
@@ -5041,7 +5071,7 @@ export default function App() {
     collectionTitle: "Sbírka plechovek", wishlistTitle: "Přání", canwallTitle: "Stěna plechovek", statsTitle: "Statistiky",
     collectionSub: "Kolekce plechovek", tagline: "KAŽDÁ PLECHOVKA MÁ PŘÍBĚH",
     signIn: "🔐 Přihlásit", signOut: "Odhlásit",
-    addCan: "+ Přidat", bulk: "📦 Hromadně", bulkTags: "🏷️ Hromadně upravit", colors: "🎨 Barvy", recomputeColors: "🎨 Dopočítat barvy",
+    addCan: "+ Přidat", shelfTitle: "JEŠTĚ NEVYPITÉ", bulk: "📦 Hromadně", bulkTags: "🏷️ Hromadně upravit", colors: "🎨 Barvy", recomputeColors: "🎨 Dopočítat barvy",
     random: "🎲 Náhodná", filterTag: "FILTROVAT DLE ŠTÍTKU", filterCountry: "🌍 FILTROVAT DLE ZEMĚ",
     clear: "zrušit", clearFilters: "zrušit filtry", cansInVault: (n) => `${n} PLECHOVEK VE SBÍRCE`,
     showingOf: (n, t) => `ZOBRAZENO ${n} Z ${t}`,
@@ -5077,7 +5107,7 @@ export default function App() {
     collectionTitle: "The Collection", wishlistTitle: "Wishlist", canwallTitle: "Can Wall", statsTitle: "Stats",
     collectionSub: "SODA CAN COLLECTION", tagline: "★ EVERY CAN TELLS A STORY ★",
     signIn: "🔐 Sign in", signOut: "Sign out",
-    addCan: "+ Add Can", bulk: "📦 Bulk", bulkTags: "🏷️ Bulk Edit", colors: "🎨 Colors", recomputeColors: "🎨 Recompute Colors",
+    addCan: "+ Add Can", shelfTitle: "NOT EMPTIED YET", bulk: "📦 Bulk", bulkTags: "🏷️ Bulk Edit", colors: "🎨 Colors", recomputeColors: "🎨 Recompute Colors",
     random: "🎲 Random", filterTag: "FILTER BY TAG", filterCountry: "🌍 FILTER BY COUNTRY",
     clear: "clear", clearFilters: "clear filters", cansInVault: (n) => `${n} CANS IN VAULT`,
     showingOf: (n, t) => `SHOWING ${n} OF ${t}`,
